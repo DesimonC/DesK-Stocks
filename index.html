@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b1220">
+  <title>DesK Stocks — Paper Trading</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="DesK Stocks home"><span class="brand-mark">D</span><span>DesK <b>Stocks</b></span></a>
+    <div class="market-status"><span class="status-dot"></span> Demo market data <span class="status-note">Not live prices</span></div>
+  </header>
+
+  <main class="layout">
+    <section class="intro">
+      <div>
+        <p class="eyebrow">LEARN BY PRACTISING</p>
+        <h1>Spot a setup.<br><span>Practice the trade.</span></h1>
+        <p class="intro-copy">Explore short-term price trends with a £100 paper portfolio. Every idea explains what triggered it and what could go wrong.</p>
+      </div>
+      <aside class="account-card">
+        <span class="label">PAPER BALANCE</span>
+        <strong id="cash-balance">£100.00</strong>
+        <span class="muted">Pretend money · no real orders</span>
+      </aside>
+    </section>
+
+    <section class="summary-grid" aria-label="Portfolio summary">
+      <article class="metric"><span>Cash available</span><strong id="cash-metric">£100.00</strong></article>
+      <article class="metric"><span>Invested</span><strong id="invested-value">£0.00</strong></article>
+      <article class="metric"><span>Portfolio value</span><strong id="portfolio-value">£100.00</strong></article>
+      <article class="metric"><span>Today's practice P/L</span><strong id="day-pl">£0.00</strong></article>
+    </section>
+
+    <section class="section-heading">
+      <div><p class="eyebrow">TREND WATCH</p><h2>Practice ideas</h2></div>
+      <label class="filter-label" for="market-filter">Market
+        <select id="market-filter"><option value="all">All demo shares</option><option value="UK">UK</option><option value="US">US</option></select>
+      </label>
+    </section>
+    <p class="disclaimer"><strong>Demo only.</strong> These fictional prices and scores are for exploring the app. They are not live quotes, personal recommendations, or predictions of profit.</p>
+    <div id="ideas-list" class="ideas-list" aria-live="polite"></div>
+
+    <section class="section-heading holdings-heading">
+      <div><p class="eyebrow">YOUR PRACTICE ACCOUNT</p><h2>Open positions</h2></div>
+    </section>
+    <div id="holdings-list" class="holdings-list"></div>
+    <p class="footer-note">Paper trading can help you learn, but a backtest or trend score cannot predict future prices. This prototype does not place real trades.</p>
+  </main>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
