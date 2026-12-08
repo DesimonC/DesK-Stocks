@@ -34,11 +34,26 @@
       <article class="metric"><span>Today's practice P/L</span><strong id="day-pl">£0.00</strong></article>
     </section>
 
+    <section class="risk-settings">
+      <div>
+        <p class="eyebrow">AUTOMATIC EXIT</p>
+        <h2>Practice stop-loss</h2>
+        <p>Auto-sell a paper position if its demo price falls by your chosen percentage from its entry price.</p>
+      </div>
+      <label class="toggle-label"><input id="stop-enabled" type="checkbox" checked><span>Turn on</span></label>
+      <label class="stop-field" for="stop-percent">Sell after a fall of
+        <span><input id="stop-percent" type="number" min="1" max="25" step="1" value="5"><b>%</b></span>
+      </label>
+    </section>
+
     <section class="section-heading">
       <div><p class="eyebrow">TREND WATCH</p><h2>Practice ideas</h2></div>
-      <label class="filter-label" for="market-filter">Market
-        <select id="market-filter"><option value="all">All demo shares</option><option value="UK">UK</option><option value="US">US</option></select>
-      </label>
+      <div class="market-controls">
+        <button id="advance-session" class="advance-btn" type="button">Advance demo session <span id="session-count">1</span></button>
+        <label class="filter-label" for="market-filter">Market
+          <select id="market-filter"><option value="all">All demo shares</option><option value="UK">UK</option><option value="US">US</option></select>
+        </label>
+      </div>
     </section>
     <p class="disclaimer"><strong>Demo only.</strong> These fictional prices and scores are for exploring the app. They are not live quotes, personal recommendations, or predictions of profit.</p>
     <div id="ideas-list" class="ideas-list" aria-live="polite"></div>
@@ -47,7 +62,7 @@
       <div><p class="eyebrow">YOUR PRACTICE ACCOUNT</p><h2>Open positions</h2></div>
     </section>
     <div id="holdings-list" class="holdings-list"></div>
-    <p class="footer-note">Paper trading can help you learn, but a backtest or trend score cannot predict future prices. This prototype does not place real trades.</p>
+    <p class="footer-note">Paper trading can help you learn, but a backtest or trend score cannot predict future prices. A stop-loss in a live market may execute at a different price if the price jumps. This prototype uses simulated prices only and places no real trades.</p>
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
