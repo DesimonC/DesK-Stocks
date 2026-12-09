@@ -10,7 +10,7 @@
 <body>
   <header class="topbar">
     <a class="brand" href="#" aria-label="DesK Stocks home"><span class="brand-mark">D</span><span>DesK <b>Stocks</b></span></a>
-    <div class="market-status"><span class="status-dot"></span> Demo market data <span class="status-note">Not live prices</span></div>
+    <div class="market-status"><span class="status-dot"></span> LSE practice prices <span class="status-note">15 min delayed</span><span id="quote-status" class="quote-status">Waiting for quotes</span></div>
   </header>
 
   <main class="layout">
@@ -18,7 +18,7 @@
       <div>
         <p class="eyebrow">LEARN BY PRACTISING</p>
         <h1>Spot a setup.<br><span>Practice the trade.</span></h1>
-        <p class="intro-copy">Explore short-term price trends with a £100 paper portfolio. Every idea explains what triggered it and what could go wrong.</p>
+        <p class="intro-copy">Practise with a £100 paper portfolio using London Stock Exchange trade prices delayed by at least 15 minutes. Prices refresh every five minutes while this page is open.</p>
       </div>
       <aside class="account-card">
         <span class="label">PAPER BALANCE</span>
@@ -49,20 +49,20 @@
     <section class="section-heading">
       <div><p class="eyebrow">TREND WATCH</p><h2>Practice ideas</h2></div>
       <div class="market-controls">
-        <button id="advance-session" class="advance-btn" type="button">Advance demo session <span id="session-count">1</span></button>
+        <button id="refresh-prices" class="advance-btn" type="button">Refresh prices now</button>
         <label class="filter-label" for="market-filter">Market
-          <select id="market-filter"><option value="all">All demo shares</option><option value="UK">UK</option><option value="US">US</option></select>
+          <select id="market-filter"><option value="all">All UK shares</option><option value="UK">London Stock Exchange</option></select>
         </label>
       </div>
     </section>
-    <p class="disclaimer"><strong>Demo only.</strong> These fictional prices and scores are for exploring the app. They are not live quotes, personal recommendations, or predictions of profit.</p>
+    <p class="disclaimer"><strong>Practice only.</strong> Prices are based on LSEG London Stock Exchange data delayed by at least 15 minutes. Quotes refresh while this page is open; a paper stop-loss can only act when a new quote is received. The app does not place real trades or provide investment advice.</p>
     <div id="ideas-list" class="ideas-list" aria-live="polite"></div>
 
     <section class="section-heading holdings-heading">
       <div><p class="eyebrow">YOUR PRACTICE ACCOUNT</p><h2>Open positions</h2></div>
     </section>
     <div id="holdings-list" class="holdings-list"></div>
-    <p class="footer-note">Paper trading can help you learn, but a backtest or trend score cannot predict future prices. A stop-loss in a live market may execute at a different price if the price jumps. This prototype uses simulated prices only and places no real trades.</p>
+    <p class="footer-note">Paper trading can help you learn, but a backtest or trend score cannot predict future prices. Delayed data is provided for information only. A practice stop-loss may sell at a different simulated price than a live-market order, and it cannot run while this page is closed. No real trades are placed.</p>
   </main>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>
