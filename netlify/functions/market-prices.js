@@ -36,6 +36,54 @@ function parseCsvLine(line) {
   return fields;
 }
 
+async function fetchFileQuotes(file, byIsin) {
+  try {
+    const decodedFileKey = decodeURIComponent(file.fileKey);
+    const download = await getJson(DMD_API + "/download?fileName=" + encodeURIComponent(decodedFileKey));
+    const signedUrl = download && download.result && download.result.preSignedUrl;
+    if (!signedUrl) return [];
+
+    const response = await fetch(signedUrl);
+    if (!response.ok) return [];
+    const csv = await response.text();
+    const lines = csv.split(/\r?\n/).filter(Boolean);
+    if (lines.length < 2) return [];
+
+    const headers = parseCsvLine(lines[0]);
+    const column = Object.fromEntries(headers.map((header, index) => [header, index]));
+    if (column.instrumentIdentificationCode == null || column.mifidPrice == null || column.priceCurrency == null) {
+      throw new Error("The LSE file format changed; quote mapping needs updating.");
+    }
+
+    const quotes = [];
+    for (const line of lines.slice(1)) {
+      const fields = parseCsvLine(line);
+      const stock = byIsin.get(fields[column.instrumentIdentificationCode]);
+      if (!stock) continue;
+
+      const rawPrice = Number(fields[column.mifidPrice]);
+      const currency = (fields[column.priceCurrency] || "").toUpperCase();
+      if (!Number.isFinite(rawPrice) || rawPrice <= 0) continue;
+      const price = currency === "GBX" || currency === "GBPENCE"
+        ? rawPrice / 100
+        : currency === "GBP" ? rawPrice : NaN;
+      if (!Number.isFinite(price) || price <= 0) continue;
+
+      quotes.push({
+        symbol: stock.symbol,
+        name: stock.name,
+        price: Math.round(price * 10000) / 10000,
+        tradeTime: fields[column.tradingDateAndTime] || fields[column.distributionTime] || null,
+        venue: "LSE"
+      });
+    }
+    return quotes;
+  } catch (error) {
+    if (error.message && error.message.includes("file format changed")) throw error;
+    return [];
+  }
+}
+
 async function getRecentQuotes() {
   const listing = await getJson(DMD_API + "/files");
   const allFiles = listing && listing.result && listing.result.initialPayloadResponse &&
@@ -50,51 +98,19 @@ async function getRecentQuotes() {
     .sort((a, b) => b.fileName.localeCompare(a.fileName));
   const byIsin = new Map(WATCHLIST.map(stock => [stock.isin, stock]));
   const latest = new Map();
+  const files = newestFirst.slice(0, 15);
 
-  for (const file of newestFirst.slice(0, 30)) {
-    const decodedFileKey = decodeURIComponent(file.fileKey);
-    const download = await getJson(DMD_API + "/download?fileName=" + encodeURIComponent(decodedFileKey));
-    const signedUrl = download && download.result && download.result.preSignedUrl;
-    if (!signedUrl) continue;
-
-    const response = await fetch(signedUrl);
-    if (!response.ok) continue;
-    const csv = await response.text();
-    const lines = csv.split(/\r?\n/).filter(Boolean);
-    if (lines.length < 2) continue;
-
-    const headers = parseCsvLine(lines[0]);
-    const column = Object.fromEntries(headers.map((header, index) => [header, index]));
-    if (column.instrumentIdentificationCode == null || column.mifidPrice == null || column.priceCurrency == null) {
-      throw new Error("The LSE file format changed; quote mapping needs updating.");
-    }
-
-    for (const line of lines.slice(1)) {
-      const fields = parseCsvLine(line);
-      const stock = byIsin.get(fields[column.instrumentIdentificationCode]);
-      if (!stock) continue;
-
-      const rawPrice = Number(fields[column.mifidPrice]);
-      const currency = (fields[column.priceCurrency] || "").toUpperCase();
-      if (!Number.isFinite(rawPrice) || rawPrice <= 0) continue;
-      const price = currency === "GBX" || currency === "GBPENCE"
-        ? rawPrice / 100
-        : currency === "GBP" ? rawPrice : NaN;
-      if (!Number.isFinite(price) || price <= 0) continue;
-
-      const tradeTime = fields[column.tradingDateAndTime] || fields[column.distributionTime] || null;
-      const previous = latest.get(stock.symbol);
-      if (!previous || (tradeTime && (!previous.tradeTime || tradeTime > previous.tradeTime))) {
-        latest.set(stock.symbol, {
-          symbol: stock.symbol,
-          name: stock.name,
-          price: Math.round(price * 10000) / 10000,
-          tradeTime,
-          venue: "LSE"
-        });
+  for (let offset = 0; offset < files.length && latest.size < WATCHLIST.length; offset += 5) {
+    const batch = files.slice(offset, offset + 5);
+    const batchQuotes = await Promise.all(batch.map(file => fetchFileQuotes(file, byIsin)));
+    for (const quotes of batchQuotes) {
+      for (const quote of quotes) {
+        const previous = latest.get(quote.symbol);
+        if (!previous || (quote.tradeTime && (!previous.tradeTime || quote.tradeTime > previous.tradeTime))) {
+          latest.set(quote.symbol, quote);
+        }
       }
     }
-    if (latest.size === WATCHLIST.length) break;
   }
 
   return {
