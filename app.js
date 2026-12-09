@@ -80,13 +80,17 @@ function renderHoldings() {
     const value = asset.price * holding.units;
     const pnl = value - holding.cost;
     const pnlClass = pnl >= 0 ? "holding-positive" : "holding-negative";
-    const stopPercent = Number($("stop-percent").value) || 5;
+    const stopPercent = Math.max(1, Math.min(25, Number($("stop-percent").value) || 5));
     const stopPrice = holding.entryPrice * (1 - stopPercent / 100);
+    const warningPercent = Math.max(0.5, stopPercent - 2);
+    const warningPrice = holding.entryPrice * (1 - warningPercent / 100);
+    const stopOn = $("stop-enabled").checked;
+    const approachingStop = stopOn && asset.price <= warningPrice && asset.price > stopPrice;
     return `<article class="holding-row">
-      <div><strong>${symbol} · ${asset.name}</strong><div class="holding-sub">${holding.units.toFixed(4)} demo shares</div></div>
+      <div><strong>${symbol} · ${asset.name}</strong><div class="holding-sub">${holding.units.toFixed(4)} demo shares</div>${approachingStop ? `<div class="stop-warning" role="status">⚠ Near auto-sell level</div>` : ""}</div>
       <div><span class="label">VALUE</span><div><strong>${money(value)}</strong></div></div>
       <div><span class="label">PRACTICE P/L</span><div class="${pnlClass}"><strong>${pnl >= 0 ? "+" : ""}${money(pnl)}</strong></div></div>
-      <div><span class="holding-sub">${$("stop-enabled").checked ? `Auto-sell at ${money(stopPrice)}` : "Auto-sell off"}</span><button class="sell-btn" data-sell="${symbol}">Sell paper position</button></div>
+      <div><span class="holding-sub">${stopOn ? `Auto-sell at ${money(stopPrice)}` : "Auto-sell off"}${approachingStop ? ` · warning zone starts at ${money(warningPrice)}` : ""}</span><button class="sell-btn" data-sell="${symbol}">Sell paper position</button></div>
     </article>`;
   }).join("");
 }
@@ -156,17 +160,33 @@ function advanceSession() {
     asset.move = round(dailyMove);
     asset.volume = Math.max(0.55, round(asset.volume + (Math.random() - 0.5) * 0.35));
   });
+  const warnings = [];
   if ($("stop-enabled").checked) {
     Object.entries(state.holdings).forEach(([symbol, holding]) => {
       const asset = state.assets.find(item => item.symbol === symbol);
       const stopPercent = Math.max(1, Math.min(25, Number($("stop-percent").value) || 5));
-      if (asset.price <= holding.entryPrice * (1 - stopPercent / 100)) triggered.push(symbol);
+      const stopPrice = holding.entryPrice * (1 - stopPercent / 100);
+      const warningPercent = Math.max(0.5, stopPercent - 2);
+      const warningPrice = holding.entryPrice * (1 - warningPercent / 100);
+      if (asset.price <= stopPrice) {
+        triggered.push(symbol);
+      } else if (asset.price <= warningPrice && !holding.warningNotified) {
+        holding.warningNotified = true;
+        warnings.push(symbol);
+      } else if (asset.price > warningPrice) {
+        holding.warningNotified = false;
+      }
     });
   }
   save();
   render();
-  if (triggered.length) triggered.forEach(symbol => sell(symbol, "Stop-loss triggered"));
-  else toast("Demo session advanced. Prices are simulated.");
+  if (triggered.length) {
+    triggered.forEach(symbol => sell(symbol, "Stop-loss triggered"));
+  } else if (warnings.length) {
+    toast(`Warning: ${warnings.join(", ")} nearing auto-sell level. Check your open positions.`);
+  } else {
+    toast("Demo session advanced. Prices are simulated.");
+  }
 }
 
 $("ideas-list").addEventListener("click", event => {
